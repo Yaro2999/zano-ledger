@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Zano Ledger</title>
+<style>
+:root{
+  --bg:#f5f2ea; --card:#fffdf8; --ink:#14231f; --mute:#5b6b66; --rule:#e2dccd; --soft:#efe9da;
+  --accent:#0d6b57; --accent-ink:#ffffff; --accent-soft:#dff0ea;
+  --good:#0d6b57; --good-bg:#e3f3ed; --bad:#b3261e; --bad-bg:#fbe9e7; --warn:#8a5a00; --warn-bg:#fdf1d6;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:ui-serif,Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1a17; --card:#16231f; --ink:#e8efec; --mute:#95a8a1; --rule:#27382f; --soft:#1d2d27;
+    --accent:#4fc3a1; --accent-ink:#06231a; --accent-soft:#193a31;
+    --good:#58d0a8; --good-bg:#173a30; --bad:#ff8b80; --bad-bg:#402320; --warn:#f1c05a; --warn-bg:#3b2f12;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+.wrap{max-width:980px;margin:0 auto;padding:20px 18px 64px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+.mark{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.mark svg{display:block}
+.badge{font-size:12px;color:var(--mute);border:1px solid var(--rule);border-radius:999px;padding:3px 10px;background:var(--card)}
+.sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:transparent;color:var(--ink);font:600 13px var(--sans);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+h1{font:700 clamp(30px,6vw,48px)/1.08 var(--serif);margin:0 0 12px;letter-spacing:-.5px}
+.lead{color:var(--mute);font-size:18px;margin:0 0 28px;max-width:62ch}
+section.card{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:20px;margin:0 0 18px}
+h2{font:700 20px/1.25 var(--serif);margin:0 0 12px}
+h3{font:700 15px/1.3 var(--sans);margin:0 0 8px}
+p{margin:0 0 10px}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+button.btn,label.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:600 15px var(--sans);padding:10px 16px;border-radius:10px;cursor:pointer;min-height:44px}
+button.btn.alt,label.btn.alt{background:transparent;color:var(--accent)}
+button.btn:disabled{opacity:.5;cursor:default}
+button.btn:focus-visible,label.btn:focus-within,textarea:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:720px){.grid2{grid-template-columns:1fr}}
+textarea{width:100%;min-height:120px;font:13px/1.45 var(--mono);color:var(--ink);background:var(--soft);border:1px solid var(--rule);border-radius:10px;padding:10px;resize:vertical}
+select,input[type=text]{font:15px var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;min-height:40px;max-width:100%}
+.drop{display:block;border:2px dashed var(--rule);border-radius:12px;padding:20px;text-align:center;background:var(--soft);cursor:pointer}
+.drop.on{border-color:var(--accent);background:var(--accent-soft)}
+.status{margin:14px 0 0;padding:10px 14px;border-radius:10px;font-size:14px;background:var(--soft)}
+.status.good{background:var(--good-bg);color:var(--good)}
+.status.bad{background:var(--bad-bg);color:var(--bad)}
+.status.warn{background:var(--warn-bg);color:var(--warn)}
+.status ul{margin:6px 0 0;padding-left:18px}
+.demo{display:inline-block;font:700 11px var(--sans);letter-spacing:.6px;text-transform:uppercase;border:1px solid var(--warn);color:var(--warn);background:var(--warn-bg);border-radius:999px;padding:2px 10px;margin-bottom:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+.stat{border:1px solid var(--rule);border-radius:12px;padding:14px;background:var(--card)}
+.stat .k{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}
+.stat .v{font:700 24px/1.2 var(--mono);margin-top:4px;word-break:break-all}
+.stat .v.neg{color:var(--bad)} .stat .v.pos{color:var(--good)}
+.tablewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{background:var(--soft);font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute)}
+td.num,th.num{text-align:right;font-family:var(--mono)}
+td.neg{color:var(--bad)} td.pos{color:var(--good)}
+tr:last-child td{border-bottom:0}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--soft)}
+.tag.Receive,.tag.Reward{background:var(--good-bg);color:var(--good)}
+.tag.Send,.tag.Fee{background:var(--bad-bg);color:var(--bad)}
+.tag.Swap{background:var(--accent-soft);color:var(--accent)}
+.hash{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.verdict{border-left:6px solid var(--mute);border-radius:12px;padding:14px 16px;background:var(--soft)}
+.verdict.good{border-color:var(--good);background:var(--good-bg)}
+.verdict.bad{border-color:var(--bad);background:var(--bad-bg)}
+.verdict b{display:block;font:700 20px var(--serif);margin-bottom:4px}
+code,pre{font-family:var(--mono);font-size:12.5px}
+pre{background:var(--soft);border:1px solid var(--rule);border-radius:10px;padding:12px;overflow-x:auto;margin:8px 0 0;white-space:pre-wrap;word-break:break-all}
+details{margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+ul.clean{margin:6px 0 0;padding-left:20px}
+ul.clean li{margin:4px 0}
+footer{color:var(--mute);font-size:13px;margin-top:28px}
+.hide{display:none!important}
+@media print{.noprint{display:none!important} body{background:#fff;color:#000} section.card{break-inside:avoid;border-color:#999}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top noprint">
+    <div class="brand"><span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 4h12M3 9h12M3 14h8" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><span>Zano Ledger</span></div>
+    <span class="badge" data-i="badge"></span>
+    <span class="sp"></span>
+    <div class="seg" role="group" aria-label="Language"><button id="lang-en" type="button" aria-pressed="true">EN</button><button id="lang-ru" type="button" aria-pressed="false">RU</button></div>
+  </header>
+
+  <h1 data-i="h1"></h1>
+  <p class="lead" data-i="lead"></p>
+
+  <section class="card noprint" aria-labelledby="s1">
+    <h2 id="s1" data-i="s1"></h2>
+    <div class="grid2">
+      <div>
+        <h3 data-i="optA"></h3>
+        <p class="mute small" data-i="optAHint"></p>
+        <button class="btn" id="btn-companion" type="button" data-i="btnCompanion"></button>
+      </div>
+      <div>
+        <h3 data-i="optB"></h3>
+        <label class="drop" id="drop">
+          <input id="file" type="file" accept=".json,.txt,application/json,text/plain" class="hide">
+          <strong data-i="dropTitle"></strong><br><span class="mute small" data-i="dropSub"></span>
+        </label>
+      </div>
+    </div>
+    <h3 style="margin-top:18px" data-i="optC"></h3>
+    <textarea id="paste" spellcheck="false" aria-label="JSON"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="btn-load" type="button" data-i="btnLoad"></button>
+      <button class="btn alt" id="btn-demo" type="button" data-i="btnDemo"></button>
+    </div>
+    <div id="status" class="status hide" role="status" aria-live="polite"></div>
+    <details>
+      <summary data-i="howTitle"></summary>
+      <p class="mute" data-i="howIntro"></p>
+      <pre id="rpc-cmd"></pre>
+      <p class="mute small" data-i="howNote"></p>
+    </details>
+  </section>
+
+  <div id="result" class="hide">
+    <div id="demo-flag" class="demo hide" data-i="demoFlag"></div>
+    <section class="card" id="rec-card" aria-labelledby="recT"></section>
+    <section class="card" aria-labelledby="sumT">
+      <h2 id="sumT" data-i="sumT"></h2>
+      <div class="row noprint" style="margin-bottom:12px">
+        <label class="small mute" for="f-asset" data-i="fAsset"></label><select id="f-asset"></select>
+        <label class="small mute" for="f-year" data-i="fYear"></label><select id="f-year"></select>
+      </div>
+      <div id="cards" class="cards"></div>
+    </section>
+    <section class="card" aria-labelledby="monT">
+      <h2 id="monT" data-i="monT"></h2>
+      <div class="tablewrap"><table id="monthly"></table></div>
+    </section>
+    <section class="card" aria-labelledby="txT">
+      <h2 id="txT" data-i="txT"></h2>
+      <div class="tablewrap"><table id="txs"></table></div>
+      <div class="row noprint" style="margin-top:10px"><button class="btn alt" id="btn-more" type="button"></button></div>
+    </section>
+    <section class="card noprint" aria-labelledby="expT">
+      <h2 id="expT" data-i="expT"></h2>
+      <p class="mute" data-i="expLead"></p>
+      <div class="grid2">
+        <div>
+          <h3 data-i="expLedger"></h3>
+          <p class="mute small" data-i="expLedgerNote"></p>
+          <div class="row"><button class="btn" id="dl-ledger" type="button" data-i="download"></button><button class="btn alt" id="cp-ledger" type="button" data-i="copy"></button></div>
+        </div>
+        <div>
+          <h3 data-i="expTax"></h3>
+          <p class="mute small" data-i="expTaxNote"></p>
+          <div class="row"><button class="btn" id="dl-tax" type="button" data-i="download"></button><button class="btn alt" id="cp-tax" type="button" data-i="copy"></button></div>
+        </div>
+      </div>
+      <div id="exp-msg" class="small mute" style="margin-top:10px" role="status" aria-live="polite"></div>
+      <textarea id="exp-preview" class="hide" readonly aria-label="CSV"></textarea>
+      <div class="row" style="margin-top:12px"><button class="btn alt" id="btn-print" type="button" data-i="print"></button></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2 data-i="limT"></h2>
+    <ul class="clean" id="lims"></ul>
+  </section>
+  <footer data-i="foot"></footer>
+</div>
+
+<script>
+// ===== CORE-START =====
+const NATIVE = 'd6329b5b1f7c0805b5c345f4957554002a2f557845f64d7645dae0e051a6498a';
+
+// JSON.parse that keeps integers of 16+ digits exact (as strings)
+function parseJsonBig(text) {
+  const fixed = String(text).replace(/("(?:[^"\\]|\\.)*")|(?<![\w.])(-?\d{16,})(?![\d.eE])/g,
+    (m, str, num) => (str ? str : '"' + num + '"'));
+  return JSON.parse(fixed);
+}
+
+function toBig(v) {
+  if (typeof v === 'bigint') return v;
+  if (typeof v === 'number') return Number.isSafeInteger(v) ? BigInt(v) : null;
+  if (typeof v === 'string' && /^-?\d+$/.test(v.trim())) return BigInt(v.trim());
+  return null;
+}
+
+// decimal text ("58.7" / "58,7") -> atomic units
+function parseAmount(str, dec) {
+  const s = String(str).trim().replace(',', '.');
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+  const neg = s[0] === '-';
+  const [i, f = ''] = s.replace('-', '').split('.');
+  if (f.length > dec) return null;
+  const v = BigInt(i + f.padEnd(dec, '0'));
+  return neg ? -v : v;
+}
+
+// atomic string/number -> BigInt; strings with a dot are treated as decimal amounts
+function toAtomic(v, dec) {
+  if (typeof v === 'string' && v.includes('.')) return parseAmount(v, dec);
+  return toBig(v);
+}
+
+function fmtAmount(v, dec, o) {
+  o = o || {};
+  const neg = v < 0n;
+  const a = neg ? -v : v;
+  const s = a.toString().padStart(dec + 1, '0');
+  let int = s.slice(0, s.length - dec);
+  let frac = s.slice(s.length - dec);
+  if (o.trim !== false) frac = frac.replace(/0+$/, '');
+  if (o.min && frac.length < o.min) frac = frac.padEnd(o.min, '0');
+  if (o.group) int = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-' : '') + int + (frac ? '.' + frac : '');
+}
+
+function tickerOf(asset, meta) {
+  if (meta && meta[asset] && meta[asset].ticker) return meta[asset].ticker;
+  if (asset === NATIVE) return 'ZANO';
+  return 'ASSET-' + asset.slice(0, 8);
+}
+function decOf(asset, meta) {
+  if (meta && meta[asset] && Number.isInteger(meta[asset].decimals)) return meta[asset].decimals;
+  return 12;
+}
+
+function normalize(input) {
+  const out = { txs: [], assets: {}, balances: {}, warnings: [], source: 'unknown', skipped: 0, pending: 0, assumed: [] };
+  let root = input;
+  if (root && typeof root === 'object' && !Array.isArray(root)) {
+    if (root.result && typeof root.result === 'object') root = root.result;
+    if (root.data && typeof root.data === 'object' && !Array.isArray(root.data)) root = root.data;
+  }
+  let list = null;
+  if (Array.isArray(root)) list = root;
+  else if (root && Array.isArray(root.transactions)) { list = root.transactions; out.source = 'companion'; }
+  else if (root && Array.isArray(root.transfers)) { list = root.transfers; out.source = 'rpc'; }
+  if (!list) return out;
+
+  if (root && Array.isArray(root.assets)) {
+    for (const a of root.assets) {
+      if (!a || typeof a.assetId !== 'string') continue;
+      const id = a.assetId.toLowerCase();
+      const dec = Number.isInteger(a.decimalPoint) ? a.decimalPoint : 12;
+      out.assets[id] = { ticker: a.ticker || '', name: a.name || '', decimals: dec };
+      const b = toAtomic(a.balance, dec);
+      if (b !== null) out.balances[id] = { total: b };
+    }
+  }
+  if (root && root.pi && root.pi.balance !== undefined) {
+    const b = toAtomic(root.pi.balance, 12);
+    if (b !== null) out.balances[NATIVE] = { total: b };
+  }
+  if (root && !Array.isArray(root) && typeof root.balance === 'string' && !out.balances[NATIVE]) {
+    const b = toAtomic(root.balance, 12);
+    if (b !== null) out.balances[NATIVE] = { total: b };
+  }
+
+  const seen = new Set();
+  const normLegs = (arr, inKey, assetKey) => {
+    const legs = [];
+    for (const l of arr || []) {
+      if (!l) continue;
+      const amt = toBig(l.amount);
+      const id = String(l[assetKey] || '').toLowerCase();
+      if (amt === null || !id) return null;
+      legs.push({ asset: id, amount: amt < 0n ? -amt : amt, incoming: !!l[inKey] });
+    }
+    return legs;
+  };
+
+  for (const tx of list) {
+    if (!tx || typeof tx !== 'object') { out.skipped++; continue; }
+    let n = null;
+    if (typeof tx.txHash === 'string') {
+      let ts = Number(tx.timestamp);
+      if (ts > 1e12) ts = Math.floor(ts / 1000);
+      let legs = normLegs(tx.transfers, 'incoming', 'assetId');
+      if (legs && !legs.length && Array.isArray(tx.subtransfersByPid)) {
+        legs = [];
+        for (const g of tx.subtransfersByPid) { const p = normLegs(g && g.subtransfers, 'incoming', 'assetId'); if (p) legs.push(...p); }
+      }
+      if (legs === null || !Number.isFinite(ts)) { out.skipped++; continue; }
+      if (tx.isConfirmed === false) { out.pending++; continue; }
+      n = { key: tx.txHash + '#0', hash: tx.txHash, ts, height: Number(tx.height) || 0, fee: toBig(tx.fee) || 0n,
+        comment: tx.comment ? String(tx.comment) : '', paymentId: tx.paymentId ? String(tx.paymentId) : '',
+        initiator: typeof tx.isInitiator === 'boolean' ? tx.isInitiator : null, mining: false, legs };
+    } else if (typeof tx.tx_hash === 'string') {
+      const ts = Number(tx.timestamp);
+      let legs = [];
+      let pid = '';
+      if (Array.isArray(tx.subtransfers_by_pid)) {
+        for (const g of tx.subtransfers_by_pid) {
+          const p = normLegs(g && g.subtransfers, 'is_income', 'asset_id');
+          if (p === null) { legs = null; break; }
+          legs.push(...p);
+          if (!pid && g && g.payment_id) pid = String(g.payment_id);
+        }
+      } else if (Array.isArray(tx.subtransfers)) {
+        legs = normLegs(tx.subtransfers, 'is_income', 'asset_id');
+      } else if (tx.employed_entries) {
+        const r = normLegs(tx.employed_entries.receive, '__r', 'asset_id');
+        const s = normLegs(tx.employed_entries.spent, '__s', 'asset_id');
+        if (r === null || s === null) legs = null; else legs = r.map(x => ({ ...x, incoming: true })).concat(s.map(x => ({ ...x, incoming: false })));
+      }
+      if (legs === null || !Number.isFinite(ts)) { out.skipped++; continue; }
+      n = { key: tx.tx_hash + '#' + (tx.transfer_internal_index || 0), hash: tx.tx_hash, ts, height: Number(tx.height) || 0,
+        fee: toBig(tx.fee) || 0n, comment: tx.comment ? String(tx.comment) : '', paymentId: pid,
+        initiator: null, mining: !!tx.is_mining, legs };
+    } else { out.skipped++; continue; }
+    if (seen.has(n.key)) continue;
+    seen.add(n.key);
+    out.txs.push(n);
+  }
+  out.txs.sort((a, b) => a.ts - b.ts || a.key.localeCompare(b.key));
+  const used = new Set();
+  for (const t of out.txs) for (const l of t.legs) used.add(l.asset);
+  for (const id of used) if (!out.assets[id] || !Number.isInteger(out.assets[id].decimals)) { if (id !== NATIVE) out.assumed.push(id); }
+  return out;
+}
+
+// feeMode: 'included' = outgoing ZANO amounts already contain the fee, 'extra' = fee is on top
+function buildLedger(txs, feeMode) {
+  const rows = [];
+  for (const t of txs) {
+    const net = new Map();
+    for (const l of t.legs) net.set(l.asset, (net.get(l.asset) || 0n) + (l.incoming ? l.amount : -l.amount));
+    const hasOut = t.legs.some(l => !l.incoming);
+    const feePaid = t.fee > 0n && !t.mining && (t.initiator === true || (t.initiator === null && hasOut));
+    const hasNativeLeg = net.has(NATIVE);
+    const feeCost = feePaid ? t.fee : 0n;
+    const totals = new Map(net);          // signed change of each asset balance
+    if (feePaid) {
+      const base = totals.get(NATIVE) || 0n;
+      if (!hasNativeLeg || feeMode === 'extra') totals.set(NATIVE, base - t.fee);
+    }
+    const changes = [];
+    for (const [asset, total] of totals) {
+      const amount = asset === NATIVE ? total + feeCost : total; // signed, excluding the fee
+      if (amount !== 0n) changes.push({ asset, amount, total });
+    }
+    const pos = changes.some(c => c.amount > 0n);
+    const neg = changes.some(c => c.amount < 0n);
+    let type;
+    if (t.mining) type = 'Reward';
+    else if (pos && neg) type = 'Swap';
+    else if (pos) type = 'Receive';
+    else if (neg) type = 'Send';
+    else type = feePaid ? 'Fee' : 'Self';
+    rows.push({ key: t.key, hash: t.hash, ts: t.ts, height: t.height, paymentId: t.paymentId, comment: t.comment,
+      type, fee: feeCost, changes, totals });
+  }
+  return rows;
+}
+
+function reconcile(txs, balances, feeMode) {
+  const rows = buildLedger(txs, feeMode);
+  const sums = new Map();
+  for (const r of rows) for (const [a, v] of r.totals) sums.set(a, (sums.get(a) || 0n) + v);
+  const res = [];
+  for (const a of Object.keys(balances)) {
+    const computed = sums.get(a) || 0n;
+    res.push({ asset: a, balance: balances[a].total, computed, residual: balances[a].total - computed });
+  }
+  return res;
+}
+
+function chooseMode(txs, balances) {
+  const native = (m) => { const r = reconcile(txs, balances, m).find(x => x.asset === NATIVE); return r ? r.residual : null; };
+  const a = native('included');
+  if (a === null) return { mode: 'included', known: false };
+  if (a === 0n) return { mode: 'included', known: true };
+  const b = native('extra');
+  if (b === 0n) return { mode: 'extra', known: true };
+  return { mode: 'included', known: true };
+}
+
+function summarize(rows, asset) {
+  const s = { received: 0n, sent: 0n, fees: 0n, net: 0n, count: 0 };
+  for (const r of rows) {
+    let touched = false;
+    for (const c of r.changes) {
+      if (c.asset !== asset) continue;
+      touched = true;
+      if (c.amount > 0n) s.received += c.amount; else s.sent += -c.amount;
+    }
+    if (asset === NATIVE && r.fee > 0n) { s.fees += r.fee; touched = true; }
+    if (touched) s.count++;
+  }
+  s.net = s.received - s.sent - s.fees;
+  return s;
+}
+
+function monthKey(ts) { return new Date(ts * 1000).toISOString().slice(0, 7); }
+function isoDate(ts) { return new Date(ts * 1000).toISOString().replace('T', ' ').slice(0, 19); }
+
+function monthly(rows, asset) {
+  const m = new Map();
+  for (const r of rows) {
+    const k = monthKey(r.ts);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(r);
+  }
+  return [...m.keys()].sort().map(k => ({ month: k, ...summarize(m.get(k), asset) }));
+}
+
+function csvCell(v, text) {
+  let s = String(v === undefined || v === null ? '' : v);
+  if (text && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function csvLine(a) { return a.join(','); }
+
+function toLedgerCsv(rows, meta) {
+  const out = [csvLine(['Date (UTC)', 'Type', 'Asset', 'Amount', 'Fee (ZANO)', 'Tx hash', 'Block height', 'Payment ID', 'Comment'])];
+  for (const r of rows) {
+    const lines = r.changes.length ? r.changes : [{ asset: NATIVE, amount: 0n }];
+    lines.forEach((c, i) => {
+      out.push(csvLine([
+        csvCell(isoDate(r.ts)), csvCell(r.type), csvCell(tickerOf(c.asset, meta), true),
+        csvCell(fmtAmount(c.amount, decOf(c.asset, meta))),
+        csvCell(i === 0 ? fmtAmount(r.fee, 12) : '0'),
+        csvCell(r.hash), csvCell(r.height), csvCell(r.paymentId, true), csvCell(i === 0 ? r.comment : '', true)]));
+    });
+  }
+  return out.join('\n') + '\n';
+}
+
+function toTaxCsv(rows, meta) {
+  const head = ['Date', 'Sent Amount', 'Sent Currency', 'Received Amount', 'Received Currency', 'Fee Amount', 'Fee Currency',
+    'Net Worth Amount', 'Net Worth Currency', 'Label', 'Description', 'TxHash'];
+  const out = [csvLine(head)];
+  const line = (r, sent, recv, fee, label) => out.push(csvLine([
+    csvCell(isoDate(r.ts) + ' UTC'),
+    csvCell(sent ? fmtAmount(-sent.amount, decOf(sent.asset, meta)) : ''), csvCell(sent ? tickerOf(sent.asset, meta) : '', true),
+    csvCell(recv ? fmtAmount(recv.amount, decOf(recv.asset, meta)) : ''), csvCell(recv ? tickerOf(recv.asset, meta) : '', true),
+    csvCell(fee > 0n ? fmtAmount(fee, 12) : ''), csvCell(fee > 0n ? 'ZANO' : ''),
+    '', '', csvCell(label, true), csvCell(r.comment, true), csvCell(r.hash)]));
+  for (const r of rows) {
+    const pos = r.changes.filter(c => c.amount > 0n);
+    const neg = r.changes.filter(c => c.amount < 0n);
+    if (r.type === 'Swap' && pos.length === 1 && neg.length === 1) { line(r, neg[0], pos[0], r.fee, ''); continue; }
+    let feeLeft = r.fee;
+    for (const c of neg) { line(r, c, null, feeLeft, ''); feeLeft = 0n; }
+    for (const c of pos) line(r, null, c, 0n, r.type === 'Reward' ? 'reward' : '');
+    if (!pos.length && !neg.length) line(r, null, null, feeLeft, r.fee > 0n ? 'cost' : '');
+    else if (feeLeft > 0n) line(r, null, null, feeLeft, 'cost');
+  }
+  return out.join('\n') + '\n';
+}
+// ===== CORE-END =====
+
+// ===== I18N-START =====
+const I18N = {
+  en: {
+    badge: 'Community tool, not affiliated with Zano',
+    h1: 'Your Zano history, as a ledger an accountant can read.',
+    lead: 'Zano hides amounts and counterparties from everyone but you, so nobody else can reconstruct your history for a tax return. This page turns it into totals, monthly reports and CSV files, entirely inside your browser.',
+    s1: '1. Load your history',
+    optA: 'A. Zano Companion',
+    optAHint: 'Connect the browser extension. It will ask your permission for address, balance and history, and every request is shown to you first.',
+    btnCompanion: 'Connect Companion',
+    optB: 'B. A JSON file',
+    dropTitle: 'Drop a JSON file here',
+    dropSub: 'or click to choose one',
+    optC: 'C. Paste JSON',
+    pastePh: 'Paste the Companion GET_WALLET_DATA response or a wallet RPC get_recent_txs_and_info3 response',
+    btnLoad: 'Load pasted JSON',
+    btnDemo: 'Try with example data',
+    howTitle: 'How do I get the JSON from my wallet?',
+    howIntro: 'With your own wallet running in RPC mode, ask it for its history (adjust count and offset to page through long histories):',
+    howNote: 'The result contains no keys or seed, but it does list your transaction hashes and balances, so treat it as private. Never paste a seed phrase anywhere.',
+    loaded: '{n} transactions loaded ({src}).',
+    srcCompanion: 'Zano Companion format',
+    srcRpc: 'wallet RPC format',
+    noCompanion: 'Zano Companion was not detected on this page. Use desktop Chrome with the extension enabled, or load a JSON file instead.',
+    connecting: 'Waiting for you to approve the request in Zano Companion…',
+    companionFail: 'Companion did not return your history: {msg}',
+    parseFail: 'That is not valid JSON: {msg}',
+    noTxs: 'No transactions were found in that data. Expected a Companion wallet-data object or a get_recent_txs_and_info3 result.',
+    skipped: '{n} entries had an unrecognised format and were skipped.',
+    pending: '{n} unconfirmed transactions were left out.',
+    assumed: 'Decimals for {a} are not in the data, so 12 were assumed.',
+    demoFlag: 'Example data, not a real wallet',
+    recT: 'Does the history add up?',
+    recMatchT: 'Yes, it matches your balance',
+    recMatch: 'Everything in the history adds up to {c} {tk}, exactly the wallet balance. Fee handling detected: {m}.',
+    recDiffT: 'No, there is a difference',
+    recDiff: 'The history adds up to {c} {tk}, but the wallet balance is {b} {tk} (difference {d}). The history is probably incomplete, or includes outputs this page cannot see. Do not file from this CSV yet.',
+    recNone: 'The data holds no balance, so completeness cannot be checked. Enter your current ZANO balance to check:',
+    recInput: 'Current ZANO balance',
+    recApply: 'Check',
+    recBad: 'Enter a number like 58.7',
+    feeMode: 'Fee handling',
+    feeAuto: 'Detect automatically',
+    feeIncluded: 'Outgoing amount includes fee',
+    feeExtra: 'Fee is added on top',
+    modeIncluded: 'outgoing amounts include the fee',
+    modeExtra: 'fee added on top of outgoing amounts',
+    sumT: '2. Totals',
+    fAsset: 'Asset',
+    fYear: 'Year',
+    all: 'All',
+    kReceived: 'Received',
+    kSent: 'Sent (excl. fees)',
+    kFees: 'Fees paid',
+    kNet: 'Net change',
+    kCount: 'Transactions',
+    monT: 'By month',
+    mMonth: 'Month',
+    mCount: 'Tx',
+    txT: 'All transactions',
+    cDate: 'Date (UTC)',
+    cType: 'Type',
+    cAsset: 'Asset',
+    cAmount: 'Amount',
+    cFee: 'Fee',
+    cHash: 'Tx hash',
+    tReceive: 'Receive',
+    tSend: 'Send',
+    tSwap: 'Swap',
+    tReward: 'Reward',
+    tFee: 'Fee',
+    tSelf: 'Self',
+    showAll: 'Show all {n}',
+    showLess: 'Show fewer',
+    expT: '3. Export',
+    expLead: 'Both files are built here and never uploaded. Comments that start with a formula character are neutralised so spreadsheets will not run them.',
+    expLedger: 'Ledger CSV',
+    expLedgerNote: 'One line per asset per transaction, signed amounts, fee on the first line. Good for any spreadsheet.',
+    expTax: 'Tax-tool CSV',
+    expTaxNote: 'Sent, received and fee columns in the layout many portfolio and tax tools import. Check your tool’s own template before importing.',
+    download: 'Download',
+    copy: 'Copy',
+    copied: 'Copied to the clipboard.',
+    copyFail: 'Your browser blocked copying, so the text is shown below. Select it and copy it by hand.',
+    dlNote: 'If the download did not start, use Copy and paste into a text file.',
+    print: 'Print this report',
+    limT: 'What this page does not do',
+    lim1: 'It has no fiat prices, so the net-worth columns are empty. Tax value depends on prices at the time of each transaction and on your country’s rules.',
+    lim2: 'It is not tax or accounting advice. It organises data the wallet already knows.',
+    lim3: 'It can only see what the data you load contains. Unconfirmed transactions are left out, and the balance check tells you when something is missing.',
+    lim4: 'Companion field names are taken from the official docs, which show placeholder values only, so check your first export against your wallet.',
+    foot: 'Unofficial community tool. Runs fully in your browser: the page cannot make network requests (see its content security policy). Open source, MIT license.'
+  },
+  ru: {
+    badge: 'Сообщественный инструмент, не связан с Zano',
+    h1: 'Ваша история Zano в виде бухгалтерской книги.',
+    lead: 'Zano скрывает суммы и контрагентов от всех, кроме вас, поэтому никто другой не сможет восстановить вашу историю для налоговой декларации. Эта страница превращает её в итоги, отчёты по месяцам и CSV-файлы полностью в вашем браузере.',
+    s1: '1. Загрузите историю',
+    optA: 'A. Zano Companion',
+    optAHint: 'Подключите расширение. Оно спросит разрешение на адрес, баланс и историю, и каждый запрос сначала показывается вам.',
+    btnCompanion: 'Подключить Companion',
+    optB: 'B. Файл JSON',
+    dropTitle: 'Перетащите сюда файл JSON',
+    dropSub: 'или нажмите, чтобы выбрать',
+    optC: 'C. Вставьте JSON',
+    pastePh: 'Вставьте ответ Companion GET_WALLET_DATA или ответ wallet RPC get_recent_txs_and_info3',
+    btnLoad: 'Загрузить вставленный JSON',
+    btnDemo: 'Попробовать на примере',
+    howTitle: 'Как получить JSON из кошелька?',
+    howIntro: 'Запустите свой кошелёк в режиме RPC и запросите историю (для длинной истории меняйте count и offset):',
+    howNote: 'В ответе нет ключей и seed-фразы, но есть хеши транзакций и балансы, считайте его приватным. Seed-фразу нигде не вставляйте.',
+    loaded: 'Загружено транзакций: {n} ({src}).',
+    srcCompanion: 'формат Zano Companion',
+    srcRpc: 'формат wallet RPC',
+    noCompanion: 'Zano Companion на этой странице не найден. Используйте Chrome на компьютере с включённым расширением или загрузите файл JSON.',
+    connecting: 'Жду, пока вы подтвердите запрос в Zano Companion…',
+    companionFail: 'Companion не вернул историю: {msg}',
+    parseFail: 'Это некорректный JSON: {msg}',
+    noTxs: 'В данных не найдено транзакций. Нужен объект wallet data из Companion или результат get_recent_txs_and_info3.',
+    skipped: 'Записей в неизвестном формате пропущено: {n}.',
+    pending: 'Неподтверждённых транзакций опущено: {n}.',
+    assumed: 'Для {a} в данных нет числа знаков после запятой, принято 12.',
+    demoFlag: 'Пример данных, не настоящий кошелёк',
+    recT: 'Сходится ли история?',
+    recMatchT: 'Да, сходится с балансом',
+    recMatch: 'Вся история даёт {c} {tk}, ровно баланс кошелька. Определённая обработка комиссии: {m}.',
+    recDiffT: 'Нет, есть расхождение',
+    recDiff: 'История даёт {c} {tk}, а баланс кошелька {b} {tk} (разница {d}). Вероятно, история неполная или в ней есть выходы, которых страница не видит. Пока не подавайте отчётность по этому CSV.',
+    recNone: 'В данных нет баланса, поэтому полноту нельзя проверить. Введите текущий баланс ZANO:',
+    recInput: 'Текущий баланс ZANO',
+    recApply: 'Проверить',
+    recBad: 'Введите число, например 58.7',
+    feeMode: 'Обработка комиссии',
+    feeAuto: 'Определить автоматически',
+    feeIncluded: 'Исходящая сумма включает комиссию',
+    feeExtra: 'Комиссия добавляется сверху',
+    modeIncluded: 'исходящие суммы уже включают комиссию',
+    modeExtra: 'комиссия добавляется к исходящим суммам',
+    sumT: '2. Итоги',
+    fAsset: 'Актив',
+    fYear: 'Год',
+    all: 'Все',
+    kReceived: 'Получено',
+    kSent: 'Отправлено (без комиссий)',
+    kFees: 'Оплачено комиссий',
+    kNet: 'Итоговое изменение',
+    kCount: 'Транзакции',
+    monT: 'По месяцам',
+    mMonth: 'Месяц',
+    mCount: 'Тр',
+    txT: 'Все транзакции',
+    cDate: 'Дата (UTC)',
+    cType: 'Тип',
+    cAsset: 'Актив',
+    cAmount: 'Сумма',
+    cFee: 'Комиссия',
+    cHash: 'Хеш транзакции',
+    tReceive: 'Получение',
+    tSend: 'Отправка',
+    tSwap: 'Обмен',
+    tReward: 'Награда',
+    tFee: 'Комиссия',
+    tSelf: 'Себе',
+    showAll: 'Показать все {n}',
+    showLess: 'Показать меньше',
+    expT: '3. Экспорт',
+    expLead: 'Оба файла создаются здесь и никуда не отправляются. Комментарии, начинающиеся с символа формулы, обезвреживаются, чтобы таблица их не выполняла.',
+    expLedger: 'CSV-книга',
+    expLedgerNote: 'Одна строка на актив в транзакции, суммы со знаком, комиссия в первой строке. Подходит для любой таблицы.',
+    expTax: 'CSV для налоговых сервисов',
+    expTaxNote: 'Колонки отправлено, получено и комиссия в раскладке, которую принимают многие портфельные и налоговые сервисы. Перед импортом сверьтесь с шаблоном вашего сервиса.',
+    download: 'Скачать',
+    copy: 'Копировать',
+    copied: 'Скопировано в буфер обмена.',
+    copyFail: 'Браузер заблокировал копирование, текст показан ниже. Выделите и скопируйте вручную.',
+    dlNote: 'Если скачивание не началось, нажмите «Копировать» и вставьте в текстовый файл.',
+    print: 'Распечатать отчёт',
+    limT: 'Чего эта страница не делает',
+    lim1: 'В ней нет фиатных цен, поэтому колонки стоимости пусты. Налоговая стоимость зависит от цен на момент каждой транзакции и от правил вашей страны.',
+    lim2: 'Это не налоговая или бухгалтерская консультация. Страница упорядочивает данные, которые кошелёк уже знает.',
+    lim3: 'Она видит только то, что есть в загруженных данных. Неподтверждённые транзакции опускаются, а проверка баланса покажет, если чего-то не хватает.',
+    lim4: 'Имена полей Companion взяты из официальных документов, в которых только условные значения, поэтому сверьте первый экспорт с кошельком.',
+    foot: 'Неофициальный сообщественный инструмент. Работает полностью в вашем браузере: страница не может делать сетевые запросы (см. её content security policy). Открытый код, лицензия MIT.'
+  }
+};
+// ===== I18N-END =====
+
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let lang = 'en';
+  try { const s = localStorage.getItem('zl-lang'); if (s === 'en' || s === 'ru') lang = s; } catch (e) {}
+
+  const t = (k, v) => {
+    let s = (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+    if (v) for (const x of Object.keys(v)) s = s.split('{' + x + '}').join(v[x]);
+    return s;
+  };
+
+  const S = { data: null, demo: false, mode: 'auto', fAsset: 'native', fYear: 'all', showAll: false, manual: null, status: null, exportText: '' };
+
+  const RPC_CMD = 'curl -s http://127.0.0.1:11211/json_rpc -d \'{"jsonrpc":"2.0","id":0,"method":"get_recent_txs_and_info3","params":{"count":1000,"offset":0,"order":"FROM_END_TO_BEGIN","exclude_mining_txs":false,"exclude_unconfirmed":true,"update_provision_info":true}}\'';
+
+  function applyStatic() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i]').forEach((el) => { el.textContent = t(el.getAttribute('data-i')); });
+    $('paste').placeholder = t('pastePh');
+    $('rpc-cmd').textContent = RPC_CMD;
+    $('lang-en').setAttribute('aria-pressed', String(lang === 'en'));
+    $('lang-ru').setAttribute('aria-pressed', String(lang === 'ru'));
+    const lims = ['lim1', 'lim2', 'lim3', 'lim4'];
+    $('lims').innerHTML = lims.map((k) => '<li>' + esc(t(k)) + '</li>').join('');
+  }
+
+  function setStatus(kind, msgs) {
+    S.status = msgs && msgs.length ? { kind, msgs } : null;
+    const el = $('status');
+    if (!S.status) { el.className = 'status hide'; el.innerHTML = ''; return; }
+    el.className = 'status ' + kind;
+    el.innerHTML = esc(msgs[0]) + (msgs.length > 1 ? '<ul>' + msgs.slice(1).map((m) => '<li>' + esc(m) + '</li>').join('') + '</ul>' : '');
+  }
+
+  function ingest(obj, demo) {
+    const d = normalize(obj);
+    if (!d.txs.length) { setStatus('bad', [t('noTxs')]); return false; }
+    S.data = d; S.demo = !!demo; S.fAsset = 'native'; S.fYear = 'all'; S.showAll = false; S.manual = null; S.exportText = '';
+    const msgs = [t('loaded', { n: d.txs.length, src: d.source === 'companion' ? t('srcCompanion') : t('srcRpc') })];
+    if (d.skipped) msgs.push(t('skipped', { n: d.skipped }));
+    if (d.pending) msgs.push(t('pending', { n: d.pending }));
+    if (d.assumed.length) msgs.push(t('assumed', { a: d.assumed.map((a) => tickerOf(a, d.assets)).join(', ') }));
+    setStatus('good', msgs);
+    render();
+    return true;
+  }
+
+  function loadText(text) {
+    let obj;
+    try { obj = parseJsonBig(text); } catch (e) { setStatus('bad', [t('parseFail', { msg: e.message })]); return; }
+    ingest(obj, false);
+  }
+
+  function compute() {
+    const d = S.data;
+    const balances = Object.assign({}, d.balances);
+    if (S.manual !== null) balances[NATIVE] = { total: S.manual };
+    let mode = S.mode, known = true;
+    if (mode === 'auto') { const c = chooseMode(d.txs, balances); mode = c.mode; known = c.known; }
+    const rows = buildLedger(d.txs, mode);
+    const rec = reconcile(d.txs, balances, mode);
+    return { rows, rec, mode, known, balances };
+  }
+
+  function currentRows(all) {
+    return all.filter((r) => S.fYear === 'all' || String(new Date(r.ts * 1000).getUTCFullYear()) === S.fYear);
+  }
+
+  function render() {
+    if (!S.data) return;
+    const d = S.data;
+    const C = compute();
+    $('result').classList.remove('hide');
+    $('demo-flag').classList.toggle('hide', !S.demo);
+    renderRec(C);
+
+    // filters
+    const assets = [...new Set(d.txs.flatMap((x) => x.legs.map((l) => l.asset)).concat([NATIVE]))];
+    const years = [...new Set(C.rows.map((r) => String(new Date(r.ts * 1000).getUTCFullYear())))].sort();
+    const fa = $('f-asset'), fy = $('f-year');
+    if (S.fAsset === 'native' || !assets.includes(S.fAsset)) S.fAsset = NATIVE;
+    fa.innerHTML = assets.map((a) => '<option value="' + esc(a) + '"' + (a === S.fAsset ? ' selected' : '') + '>' + esc(tickerOf(a, d.assets)) + '</option>').join('');
+    fy.innerHTML = '<option value="all">' + esc(t('all')) + '</option>' + years.map((y) => '<option value="' + y + '"' + (y === S.fYear ? ' selected' : '') + '>' + y + '</option>').join('');
+
+    const rows = currentRows(C.rows);
+    const dec = decOf(S.fAsset, d.assets), tk = tickerOf(S.fAsset, d.assets);
+    const sm = summarize(rows, S.fAsset);
+    const card = (k, v, cls) => '<div class="stat"><div class="k">' + esc(t(k)) + '</div><div class="v ' + (cls || '') + '">' + esc(v) + '</div></div>';
+    const f = (v) => fmtAmount(v, dec, { group: true });
+    $('cards').innerHTML =
+      card('kReceived', f(sm.received) + ' ' + tk, 'pos') + card('kSent', f(sm.sent) + ' ' + tk) +
+      (S.fAsset === NATIVE ? card('kFees', f(sm.fees) + ' ' + tk) : '') +
+      card('kNet', (sm.net > 0n ? '+' : '') + f(sm.net) + ' ' + tk, sm.net < 0n ? 'neg' : 'pos') + card('kCount', String(sm.count));
+
+    // monthly
+    const mm = monthly(rows, S.fAsset);
+    $('monthly').innerHTML = '<thead><tr><th>' + esc(t('mMonth')) + '</th><th class="num">' + esc(t('kReceived')) + '</th><th class="num">' + esc(t('kSent')) + '</th><th class="num">' + esc(t('kFees')) + '</th><th class="num">' + esc(t('kNet')) + '</th><th class="num">' + esc(t('mCount')) + '</th></tr></thead><tbody>' +
+      mm.map((m) => '<tr><td>' + m.month + '</td><td class="num">' + esc(f(m.received)) + '</td><td class="num">' + esc(f(m.sent)) + '</td><td class="num">' + esc(S.fAsset === NATIVE ? f(m.fees) : '-') + '</td><td class="num ' + (m.net < 0n ? 'neg' : 'pos') + '">' + esc((m.net > 0n ? '+' : '') + f(m.net)) + '</td><td class="num">' + m.count + '</td></tr>').join('') + '</tbody>';
+
+    // transactions
+    const list = rows.filter((r) => r.changes.some((c) => c.asset === S.fAsset) || (S.fAsset === NATIVE && r.fee > 0n)).slice().reverse();
+    const limit = S.showAll ? list.length : Math.min(list.length, 50);
+    const typeLabel = { Receive: 'tReceive', Send: 'tSend', Swap: 'tSwap', Reward: 'tReward', Fee: 'tFee', Self: 'tSelf' };
+    $('txs').innerHTML = '<thead><tr><th>' + esc(t('cDate')) + '</th><th>' + esc(t('cType')) + '</th><th class="num">' + esc(t('cAmount')) + '</th><th class="num">' + esc(t('cFee')) + '</th><th>' + esc(t('cHash')) + '</th></tr></thead><tbody>' +
+      list.slice(0, limit).map((r) => {
+        const c = r.changes.find((x) => x.asset === S.fAsset);
+        const amt = c ? c.amount : 0n;
+        return '<tr><td>' + esc(isoDate(r.ts)) + '</td><td><span class="tag ' + r.type + '">' + esc(t(typeLabel[r.type])) + '</span></td><td class="num ' + (amt < 0n ? 'neg' : amt > 0n ? 'pos' : '') + '">' + esc((amt > 0n ? '+' : '') + f(amt) + ' ' + tk) + '</td><td class="num">' + esc(r.fee > 0n ? fmtAmount(r.fee, 12) : '') + '</td><td class="hash" title="' + esc(r.hash) + '">' + esc(r.hash.slice(0, 10) + '…' + r.hash.slice(-6)) + '</td></tr>';
+      }).join('') + '</tbody>';
+    const more = $('btn-more');
+    more.classList.toggle('hide', list.length <= 50);
+    more.textContent = S.showAll ? t('showLess') : t('showAll', { n: list.length });
+    S.rowsForExport = C.rows;
+  }
+
+  function renderRec(C) {
+    const d = S.data;
+    const nat = C.rec.find((x) => x.asset === NATIVE);
+    let h = '<h2 id="recT">' + esc(t('recT')) + '</h2>';
+    const modeText = C.mode === 'extra' ? t('modeExtra') : t('modeIncluded');
+    if (nat && nat.residual === 0n) {
+      h += '<div class="verdict good"><b>' + esc(t('recMatchT')) + '</b>' + esc(t('recMatch', { c: fmtAmount(nat.computed, 12, { group: true }), tk: 'ZANO', m: modeText })) + '</div>';
+    } else if (nat) {
+      h += '<div class="verdict bad"><b>' + esc(t('recDiffT')) + '</b>' + esc(t('recDiff', { c: fmtAmount(nat.computed, 12, { group: true }), b: fmtAmount(nat.balance, 12, { group: true }), tk: 'ZANO', d: fmtAmount(nat.residual, 12, { group: true }) })) + '</div>';
+    } else {
+      h += '<div class="verdict"><b>' + esc(t('recNone')) + '</b></div>';
+    }
+    h += '<div class="row noprint" style="margin-top:12px"><label class="small mute" for="man">' + esc(t('recInput')) + '</label><input id="man" type="text" inputmode="decimal" size="14" value="' + (S.manual !== null ? esc(fmtAmount(S.manual, 12)) : '') + '"><button class="btn alt" id="man-go" type="button">' + esc(t('recApply')) + '</button>' +
+      '<label class="small mute" for="mode" style="margin-left:12px">' + esc(t('feeMode')) + '</label><select id="mode"><option value="auto">' + esc(t('feeAuto')) + '</option><option value="included">' + esc(t('feeIncluded')) + '</option><option value="extra">' + esc(t('feeExtra')) + '</option></select></div><div id="man-err" class="small" style="color:var(--bad);margin-top:6px"></div>';
+    $('rec-card').innerHTML = h;
+    $('mode').value = S.mode;
+    $('mode').addEventListener('change', (e) => { S.mode = e.target.value; render(); });
+    $('man-go').addEventListener('click', () => {
+      const v = $('man').value.trim();
+      if (!v) { S.manual = null; render(); return; }
+      const a = parseAmount(v, 12);
+      if (a === null) { $('man-err').textContent = t('recBad'); return; }
+      S.manual = a; render();
+    });
+    $('man').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('man-go').click(); });
+  }
+
+  // ---- export ----
+  function buildCsv(kind) {
+    const C = compute();
+    const rows = currentRows(C.rows);
+    return kind === 'tax' ? toTaxCsv(rows, S.data.assets) : toLedgerCsv(rows, S.data.assets);
+  }
+  function download(kind) {
+    const text = buildCsv(kind);
+    const name = kind === 'tax' ? 'zano-tax-export.csv' : 'zano-ledger.csv';
+    try {
+      const url = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      $('exp-msg').textContent = t('dlNote');
+    } catch (e) { showPreview(text); }
+  }
+  function showPreview(text) {
+    const p = $('exp-preview');
+    p.classList.remove('hide'); p.value = text; p.focus(); p.select();
+  }
+  async function copy(kind) {
+    const text = buildCsv(kind);
+    try { await navigator.clipboard.writeText(text); $('exp-msg').textContent = t('copied'); $('exp-preview').classList.add('hide'); }
+    catch (e) { $('exp-msg').textContent = t('copyFail'); showPreview(text); }
+  }
+
+  // ---- demo data (synthetic) ----
+  function demoData() {
+    let seed = 0x2545F491;
+    const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed; };
+    const hex = (n) => { let s = ''; while (s.length < n) s += rnd().toString(16).padStart(8, '0'); return s.slice(0, n); };
+    const Z = 1000000000000, FEE = 10000000000;
+    const tokenId = hex(64);
+    const mk = (y, m, d, kind, zano, extra) => {
+      const ts = Math.floor(Date.UTC(y, m - 1, d, 10 + (d % 9), (d * 7) % 60) / 1000);
+      const subs = [];
+      let fee = 0, comment = (extra && extra.comment) || '';
+      if (kind === 'in' || kind === 'reward') subs.push({ amount: Math.round(zano * Z), asset_id: NATIVE, is_income: true });
+      if (kind === 'out') { subs.push({ amount: Math.round(zano * Z) + FEE, asset_id: NATIVE, is_income: false }); fee = FEE; }
+      if (kind === 'swap') { subs.push({ amount: Math.round(zano * Z) + FEE, asset_id: NATIVE, is_income: false }); subs.push({ amount: 150 * Z, asset_id: tokenId, is_income: true }); fee = FEE; }
+      if (kind === 'in') fee = FEE;
+      return { comment, fee, height: 100000 + Math.floor(ts / 90000) % 90000, is_mining: kind === 'reward', is_mixing: false, is_service: false, show_sender: false,
+        subtransfers_by_pid: [{ payment_id: (extra && extra.pid) || '', subtransfers: subs }], timestamp: ts, transfer_internal_index: 0, tx_blob_size: 3200, tx_hash: hex(64), tx_type: 0, unlock_time: 0 };
+    };
+    const transfers = [
+      mk(2026, 1, 12, 'in', 25), mk(2026, 1, 20, 'in', 10), mk(2026, 2, 3, 'out', 5, { comment: 'Domain renewal' }),
+      mk(2026, 2, 15, 'reward', 0.8), mk(2026, 3, 1, 'in', 12.5, { pid: '0536d409a8ffe80f' }), mk(2026, 3, 9, 'out', 3.2, { comment: 'Hosting' }),
+      mk(2026, 3, 22, 'reward', 0.75), mk(2026, 4, 5, 'swap', 2), mk(2026, 5, 14, 'out', 1, { comment: '=HYPERLINK("x")' }),
+      mk(2026, 6, 2, 'reward', 0.9), mk(2026, 7, 19, 'in', 40), mk(2026, 9, 30, 'out', 20, { comment: '+ invoice 118' })
+    ];
+    const bal = Math.round(58.7 * Z);
+    return { id: 0, jsonrpc: '2.0', result: { last_item_index: transfers.length - 1, pi: { balance: bal, curent_height: 190000, transfers_count: transfers.length, unlocked_balance: bal }, total_transfers: transfers.length, transfers: transfers.slice().reverse() } };
+  }
+
+  async function connectCompanion() {
+    const z = window.zano;
+    if (!z || typeof z.request !== 'function') { setStatus('warn', [t('noCompanion')]); return; }
+    try {
+      setStatus('', [t('connecting')]);
+      const acc = await z.request('REQUEST_ACCESS', { permissions: [{ type: 'general' }, { type: 'balance' }, { type: 'history' }] }, 120000);
+      if (acc && acc.error) throw new Error(acc.error);
+      const res = await z.request('GET_WALLET_DATA', {}, 120000);
+      if (res && res.error) throw new Error(res.error);
+      ingest(res, false);
+    } catch (e) { setStatus('bad', [t('companionFail', { msg: String((e && e.message) || e) })]); }
+  }
+
+  // ---- wiring ----
+  $('lang-en').addEventListener('click', () => { lang = 'en'; try { localStorage.setItem('zl-lang', lang); } catch (e) {} applyStatic(); if (S.data) render(); if (S.status) setStatus(S.status.kind, S.status.msgs); });
+  $('lang-ru').addEventListener('click', () => { lang = 'ru'; try { localStorage.setItem('zl-lang', lang); } catch (e) {} applyStatic(); if (S.data) render(); if (S.status) setStatus(S.status.kind, S.status.msgs); });
+  $('btn-companion').addEventListener('click', connectCompanion);
+  $('btn-load').addEventListener('click', () => loadText($('paste').value));
+  $('btn-demo').addEventListener('click', () => ingest(demoData(), true));
+  $('file').addEventListener('change', async (e) => { const f = e.target.files && e.target.files[0]; if (f) loadText(await f.text()); e.target.value = ''; });
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('on'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('on'); }));
+  drop.addEventListener('drop', async (e) => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadText(await f.text()); });
+  $('f-asset').addEventListener('change', (e) => { S.fAsset = e.target.value; S.showAll = false; render(); });
+  $('f-year').addEventListener('change', (e) => { S.fYear = e.target.value; S.showAll = false; render(); });
+  $('btn-more').addEventListener('click', () => { S.showAll = !S.showAll; render(); });
+  $('dl-ledger').addEventListener('click', () => download('ledger'));
+  $('dl-tax').addEventListener('click', () => download('tax'));
+  $('cp-ledger').addEventListener('click', () => copy('ledger'));
+  $('cp-tax').addEventListener('click', () => copy('tax'));
+  $('btn-print').addEventListener('click', () => { try { window.print(); } catch (e) {} });
+
+  applyStatic();
+})();
+</script>
+</body>
+</html>
